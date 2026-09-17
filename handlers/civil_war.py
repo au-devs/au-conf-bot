@@ -13,6 +13,7 @@ from db.database import get_civil_war_last_used_at, upsert_civil_war_last_used_a
 from handlers.assets import resolve_asset_path, send_asset
 from handlers.civil_war_chances import get_global_mafia_event_chance, get_global_rare_chance, \
     get_global_rare_loss_chance, get_global_rat_event_chance, get_global_success_chance
+from handlers.civil_war_plot_armor import apply_plot_armor
 from handlers.civil_war_season2 import start_mafia_event, start_rat_event
 
 
@@ -227,6 +228,9 @@ async def civil_war(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     mafia_event_chance = get_global_mafia_event_chance(db_path)
     rat_event_chance = get_global_rat_event_chance(db_path)
     success_chance = get_global_success_chance(db_path)
+    success_chance, rare_success_chance = apply_plot_armor(
+        db_path, user.id, _get_user_display_name(user), success_chance, rare_success_chance
+    )
 
     threshold = rare_success_chance
     is_rare_success = roll < threshold

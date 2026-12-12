@@ -1,5 +1,7 @@
 # au-conf-bot
 
+On `feature/disable-civil-war`, the civil war game is temporarily disabled. `/civil_war` replies `отвалилась пиписька`; other game commands, text triggers and daily stats are disabled. Game code and data are retained for future re-enabling.
+
 Environment variables (from .env file)
 ```bash
 TELEGRAM_BOT_TOKEN=<YOUR TOKEN>
@@ -63,14 +65,11 @@ python3 main.py
 Available commands:
 ```
 /start - start bot
+/info - show your profile
+/edit_info - edit your profile
+/civil_war - temporarily disabled game stub
 /new_database - create new database (if you are admin)
-/civil_war - civil war roll
-/how_much_civil_war - personal civil war stats
-/stats - global civil war stats, admin only in season 2
-/help_admin - hidden admin help in private chat
-/civil_war_config - hidden admin chance config menu in private chat
-/save_civil_war_season <name> - save current leaderboard as season
-/start_civil_war_season <name> - save current leaderboard and reset active stats
-/civil_war_seasons - list saved seasons
-/civil_war_season_stats <season_id|name> - show saved season stats
+/add_user - add user (admin only)
+/get_users - list users (admin only)
+/remove_user - remove user (admin only)
 ```

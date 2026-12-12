@@ -1,6 +1,5 @@
 import os
 import logging
-import datetime
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -9,13 +8,7 @@ from handlers.new_database import new_database
 from handlers.message_handler import message_handler, username_updater
 from handlers.get_users import get_users
 from handlers.add_user import add_user
-from handlers.civil_war_admin_config import civil_war_config, help_admin
-from handlers.civil_war_admin_events import test_civil_war_fail, test_civil_war_mafia, test_civil_war_rare, \
-    test_civil_war_rare_fail, test_civil_war_rat, test_civil_war_rat_choice, test_civil_war_win
-from handlers.civil_war import civil_war, civil_war_stats, get_assets_dir
-from handlers.civil_war_seasons import civil_war_season_stats, civil_war_seasons, save_civil_war_season, \
-    start_civil_war_season
-from handlers.global_stats import send_daily_stats, stats
+from handlers.civil_war import disabled_civil_war
 from handlers.remove_user import remove_user_handler
 from handlers.user_info import user_info
 from handlers.edit_user_info import edit_info
@@ -24,7 +17,7 @@ from telegram.ext import Application, CommandHandler, MessageHandler, PicklePers
 
 load_dotenv()  # Load environment variables from .env file
 TELEGRAM_BOT_TOKEN = os.getenv('TELEGRAM_BOT_TOKEN')  # Get bot token from environment variable
-BOT_PERSISTENCE_PATH = get_assets_dir() / 'bot_persistence.pkl'
+BOT_PERSISTENCE_PATH = Path(os.getenv("ASSETS_DIR", "/data/assets")) / 'bot_persistence.pkl'
 # Enable logging
 
 logging.basicConfig(
@@ -43,7 +36,6 @@ async def post_init(application: Application) -> None:
          BotCommand("info", "Вывод информации о себе"),
          BotCommand('edit_info', "Изменение информации о себе"),
          BotCommand("civil_war", "Гражданская война"),
-         BotCommand("how_much_civil_war", "Статистика гражданской войны"),
          BotCommand("new_database", "[ADMIN] Создание новой базы данных пользователей"),
          BotCommand("add_user", "[ADMIN] Добавление нового пользователя"),
          BotCommand("get_users", "[ADMIN] Список всех пользователей"),
@@ -69,30 +61,7 @@ def main() -> None:
     application.add_handler(CommandHandler("info", user_info))
     application.add_handler(CommandHandler("remove_user", remove_user_handler))
     application.add_handler(CommandHandler("edit_info", edit_info))
-    application.add_handler(CommandHandler("civil_war", civil_war))
-    application.add_handler(CommandHandler("how_much_civil_war", civil_war_stats))
-    application.add_handler(CommandHandler("stats", stats))
-    application.add_handler(CommandHandler("civil_war_config", civil_war_config))
-    application.add_handler(CommandHandler("save_civil_war_season", save_civil_war_season))
-    application.add_handler(CommandHandler("start_civil_war_season", start_civil_war_season))
-    application.add_handler(CommandHandler("civil_war_seasons", civil_war_seasons))
-    application.add_handler(CommandHandler("civil_war_season_stats", civil_war_season_stats))
-    application.add_handler(CommandHandler("test_civil_war_win", test_civil_war_win))
-    application.add_handler(CommandHandler("test_civil_war_fail", test_civil_war_fail))
-    application.add_handler(CommandHandler("test_civil_war_rare", test_civil_war_rare))
-    application.add_handler(CommandHandler("test_civil_war_rare_fail", test_civil_war_rare_fail))
-    application.add_handler(CommandHandler("test_civil_war_mafia", test_civil_war_mafia))
-    application.add_handler(CommandHandler("test_civil_war_rat_choice", test_civil_war_rat_choice))
-    application.add_handler(CommandHandler("test_civil_war_rat", test_civil_war_rat))
-    application.add_handler(CommandHandler("help_admin", help_admin))
-    if application.job_queue is None:
-        logger.error("JobQueue is not available. Install python-telegram-bot[job-queue] to enable daily stats.")
-    else:
-        application.job_queue.run_daily(
-            send_daily_stats,
-            time=datetime.time(hour=6, minute=0, tzinfo=datetime.timezone.utc),
-            name="daily_stats",
-        )
+    application.add_handler(CommandHandler("civil_war", disabled_civil_war))
     # Add message handlers. We explicitly exclude command updates from the generic
     # message_handler, otherwise the command message itself (e.g. "/start") would be
     # consumed by the quiz state machine and stored as an answer to the next question.

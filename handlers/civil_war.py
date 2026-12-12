@@ -206,6 +206,14 @@ async def _send_image(
     await send_asset(bot, image_path, caption=caption, parse_mode=parse_mode, **chat_kwargs)
 
 
+async def disabled_civil_war(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
+    message = update.effective_message
+    user = update.effective_user
+    if message is None or user is None:
+        return
+    await message.reply_text("отвалилась пиписька")
+
+
 async def civil_war(update: Update, context: ContextTypes.DEFAULT_TYPE) -> None:
     message = update.effective_message
     user = update.effective_user

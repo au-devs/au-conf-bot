@@ -1,6 +1,8 @@
+import ast
 import unittest
 import sys
 import types
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
@@ -48,6 +50,7 @@ sys.modules.setdefault('telegram.ext', telegram_ext_module)
 sys.modules.setdefault('dotenv', dotenv_module)
 
 from handlers.quiz import clear_edit_session, process_quiz, update_user_data
+from handlers.message_handler import message_handler
 
 
 def build_update(text: str, user_id: int = 123, chat_id: int = 456):
@@ -62,6 +65,33 @@ def build_context(user_data=None):
 
 
 class TestQuizFlow(unittest.IsolatedAsyncioTestCase):
+    def test_only_core_commands_are_registered_and_exposed(self):
+        tree = ast.parse((Path(__file__).resolve().parents[1] / 'main.py').read_text())
+
+        def command_names(handler_name):
+            return {
+                node.args[0].value
+                for node in ast.walk(tree)
+                if isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Name)
+                and node.func.id == handler_name
+                and isinstance(node.args[0], ast.Constant)
+            }
+
+        expected = {'start', 'info', 'edit_info', 'civil_war', 'new_database', 'add_user', 'get_users', 'remove_user'}
+        self.assertEqual(command_names('CommandHandler'), expected)
+        self.assertEqual(command_names('BotCommand'), expected)
+
+    async def test_civil_war_text_is_ignored(self):
+        update = build_update('гражданская война')
+        context = build_context()
+
+        with patch('handlers.message_handler.process_birthday_reminders', new=AsyncMock()) as reminders:
+            await message_handler(update, context)
+
+        reminders.assert_awaited_once_with(update, context)
+        update.message.reply_text.assert_not_awaited()
+
     def test_clear_edit_session_removes_stale_edit_state(self):
         context = build_context({
             'state': 'USER_INFO_EDIT',

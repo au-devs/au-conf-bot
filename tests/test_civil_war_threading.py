@@ -29,7 +29,7 @@ sys.modules.setdefault('telegram.ext', telegram_ext_module)
 
 from handlers.civil_war import _get_rare_fail_caption, _get_remaining_cooldown_message, _get_rare_success_caption, \
     _get_success_caption, _get_user_display_name, _send_image, _send_text, civil_war, get_cooldown, \
-    is_civil_war_trigger
+    is_civil_war_trigger, disabled_civil_war
 
 
 def build_update(thread_id: int = 42):
@@ -50,6 +50,15 @@ class TestCivilWarThreading(unittest.IsolatedAsyncioTestCase):
 
     def tearDown(self):
         db.clear_database(self.db_path)
+
+    async def test_disabled_civil_war_replies_without_touching_game_state(self):
+        update = build_update()
+        update.effective_message.reply_text = AsyncMock()
+        context = build_context()
+
+        await disabled_civil_war(update, context)
+
+        update.effective_message.reply_text.assert_awaited_once_with('отвалилась пиписька')
 
     def test_civil_war_cooldown_uses_env_or_default(self):
         old_value = os.environ.pop('CIVIL_WAR_COOLDOWN_HOURS', None)

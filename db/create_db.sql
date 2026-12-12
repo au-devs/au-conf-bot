@@ -133,3 +133,93 @@ CREATE TABLE IF NOT EXISTS civil_war_season_entries (
     PRIMARY KEY (season_id, place),
     FOREIGN KEY (season_id) REFERENCES civil_war_seasons (season_id) ON DELETE CASCADE
 );
+
+CREATE TABLE IF NOT EXISTS civil_war_s3_state (
+    id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+    active BOOLEAN NOT NULL DEFAULT 1,
+    updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS civil_war_s3_players (
+    user_id INTEGER NOT NULL PRIMARY KEY,
+    display_name VARCHAR(255) NOT NULL,
+    depth_mm INTEGER NOT NULL DEFAULT 0,
+    coins INTEGER NOT NULL DEFAULT 0,
+    small_digs INTEGER NOT NULL DEFAULT 0,
+    medium_digs INTEGER NOT NULL DEFAULT 0,
+    large_digs INTEGER NOT NULL DEFAULT 0,
+    artifacts_small INTEGER NOT NULL DEFAULT 0,
+    artifacts_medium INTEGER NOT NULL DEFAULT 0,
+    artifacts_large INTEGER NOT NULL DEFAULT 0,
+    next_dig_at TEXT NULL,
+    last_dig_type VARCHAR(32) NULL,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES users (user_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS civil_war_s3_digs (
+    dig_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    update_id INTEGER NULL UNIQUE,
+    user_id INTEGER NOT NULL,
+    dig_type VARCHAR(32) NOT NULL,
+    base_depth_mm INTEGER NOT NULL,
+    bonus_depth_mm INTEGER NOT NULL DEFAULT 0,
+    cooldown_seconds INTEGER NOT NULL,
+    event_count INTEGER NOT NULL DEFAULT 0,
+    source_chat_id INTEGER NULL,
+    source_message_thread_id INTEGER NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES civil_war_s3_players (user_id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_civil_war_s3_digs_user_created
+    ON civil_war_s3_digs (user_id, created_at);
+
+CREATE TABLE IF NOT EXISTS civil_war_s3_buffs (
+    user_id INTEGER NOT NULL,
+    buff_type VARCHAR(32) NOT NULL,
+    charges INTEGER NOT NULL DEFAULT 0,
+    remaining_units INTEGER NOT NULL DEFAULT 0,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, buff_type),
+    FOREIGN KEY (user_id) REFERENCES civil_war_s3_players (user_id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS civil_war_s3_pending (
+    pending_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    dig_id INTEGER NOT NULL,
+    user_id INTEGER NOT NULL,
+    sequence_no INTEGER NOT NULL,
+    event_type VARCHAR(32) NOT NULL,
+    state VARCHAR(32) NOT NULL DEFAULT 'choice',
+    payload TEXT NOT NULL DEFAULT '{}',
+    generation INTEGER NOT NULL DEFAULT 0,
+    source_chat_id INTEGER NULL,
+    source_message_thread_id INTEGER NULL,
+    created_at TEXT NOT NULL,
+    processed_at TEXT NULL,
+    UNIQUE (dig_id, sequence_no),
+    FOREIGN KEY (dig_id) REFERENCES civil_war_s3_digs (dig_id) ON DELETE CASCADE,
+    FOREIGN KEY (user_id) REFERENCES civil_war_s3_players (user_id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_civil_war_s3_pending_user
+    ON civil_war_s3_pending (user_id, processed_at, pending_id);
+
+CREATE TABLE IF NOT EXISTS civil_war_s3_ledger (
+    ledger_id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    user_id INTEGER NOT NULL,
+    dig_id INTEGER NULL,
+    pending_id INTEGER NULL,
+    depth_delta_mm INTEGER NOT NULL DEFAULT 0,
+    coins_delta INTEGER NOT NULL DEFAULT 0,
+    reason VARCHAR(64) NOT NULL,
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (user_id) REFERENCES civil_war_s3_players (user_id) ON DELETE CASCADE,
+    FOREIGN KEY (dig_id) REFERENCES civil_war_s3_digs (dig_id) ON DELETE SET NULL,
+    FOREIGN KEY (pending_id) REFERENCES civil_war_s3_pending (pending_id) ON DELETE SET NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_civil_war_s3_ledger_user_created
+    ON civil_war_s3_ledger (user_id, created_at);
